@@ -1,0 +1,116 @@
+/* ===========================================================
+   Trat Math Adventure — board.js
+   Renders the winding tile trail and moves player tokens
+   across it one step at a time.
+   =========================================================== */
+
+window.TMA = window.TMA || {};
+
+TMA.Board = (function () {
+  const ICONS = {
+    pier: "⛴️", mangrove: "🌿", market: "🏮", shrine: "⛩️",
+    gem: "💎", fruit: "🥭", waterfall: "💧", beach: "🏖️",
+    boat: "🚤", flag: "🏁"
+  };
+
+  let tiles = [];
+  const tileEls = {};
+  const TILES_PER_ROW = 5;
+
+  async function load(path = "data/places.json") {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error("Failed to load places.json (" + res.status + ")");
+    const data = await res.json();
+    tiles = data.tiles;
+    return tiles;
+  }
+
+  function getTiles() { return tiles; }
+  function getTileCount() { return tiles.length; }
+
+  function render(containerEl) {
+    containerEl.innerHTML = "";
+    const rows = [];
+    for (let i = 0; i < tiles.length; i += TILES_PER_ROW) {
+      rows.push(tiles.slice(i, i + TILES_PER_ROW));
+    }
+
+    rows.forEach((rowTiles, rowIndex) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "board-row" + (rowIndex % 2 === 1 ? " reverse" : "");
+
+      rowTiles.forEach(tile => {
+        const tileEl = document.createElement("div");
+        tileEl.className = "tile type-" + tile.type;
+        tileEl.dataset.id = tile.id;
+        tileEl.title = tile.name + (tile.thai ? " (" + tile.thai + ")" : "");
+        tileEl.innerHTML =
+          '<span class="tile-num">' + tile.id + '</span>' +
+          '<span class="tile-icon">' + (ICONS[tile.icon] || "📍") + '</span>' +
+          '<span class="tile-name">' + tile.name + '</span>' +
+          '<div class="tokens-layer"></div>';
+        rowEl.appendChild(tileEl);
+        tileEls[tile.id] = tileEl;
+      });
+
+      containerEl.appendChild(rowEl);
+    });
+  }
+
+  function renderTokens(players) {
+    // Clear all token layers first.
+    Object.values(tileEls).forEach(el => {
+      const layer = el.querySelector(".tokens-layer");
+      if (layer) layer.innerHTML = "";
+    });
+    players.forEach(p => {
+      const tileEl = tileEls[p.position];
+      if (!tileEl) return;
+      const layer = tileEl.querySelector(".tokens-layer");
+      const tokenEl = document.createElement("div");
+      tokenEl.className = "token";
+      tokenEl.style.background = p.color;
+      tokenEl.title = p.name;
+      layer.appendChild(tokenEl);
+    });
+  }
+
+  function pulseTile(tileId) {
+    const el = tileEls[tileId];
+    if (!el) return;
+    el.classList.remove("landed");
+    // Force reflow so the animation can replay.
+    void el.offsetWidth;
+    el.classList.add("landed");
+  }
+
+  /**
+   * Move a single player's token step by step from its current
+   * position to targetPos, re-rendering all tokens at each step.
+   */
+  function animateMove(player, allPlayers, targetPos, stepDelay, onComplete) {
+    const clampedTarget = Math.max(0, Math.min(targetPos, tiles.length - 1));
+    const direction = clampedTarget >= player.position ? 1 : -1;
+
+    function step() {
+      if (player.position === clampedTarget) {
+        pulseTile(player.position);
+        if (onComplete) onComplete(player.position);
+        return;
+      }
+      player.position += direction;
+      renderTokens(allPlayers);
+      const tokenEls = tileEls[player.position].querySelectorAll(".token");
+      tokenEls.forEach(t => {
+        t.classList.add("hopping");
+        setTimeout(() => t.classList.remove("hopping"), 350);
+      });
+      setTimeout(step, stepDelay);
+    }
+    step();
+  }
+
+  function getTileEl(id) { return tileEls[id]; }
+
+  return { load, getTiles, getTileCount, render, renderTokens, animateMove, pulseTile, getTileEl };
+})();

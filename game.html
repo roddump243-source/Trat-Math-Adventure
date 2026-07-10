@@ -1,0 +1,42 @@
+/* ===========================================================
+   Trat Math Adventure — animation.js
+   Small reusable visual effects layered on top of animation.css.
+   =========================================================== */
+
+window.TMA = window.TMA || {};
+
+TMA.Anim = (function () {
+  const CONFETTI_COLORS = ["#0E7C7B", "#FFB238", "#F2673D", "#1F6F54", "#6B4E8E"];
+
+  function shake(el) {
+    el.classList.remove("shake");
+    void el.offsetWidth;
+    el.classList.add("shake");
+    setTimeout(() => el.classList.remove("shake"), 420);
+  }
+
+  function flipIn(el) {
+    el.classList.remove("card-flip");
+    void el.offsetWidth;
+    el.classList.add("card-flip");
+  }
+
+  function confettiBurst(count = 60) {
+    const prefersReduced = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      piece.style.animationDuration = (2 + Math.random() * 1.5) + "s";
+      piece.style.animationDelay = (Math.random() * 0.4) + "s";
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 4000);
+    }
+  }
+
+  return { shake, flipIn, confettiBurst };
+})();

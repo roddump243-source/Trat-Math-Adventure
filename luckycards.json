@@ -1,0 +1,8 @@
+# assets/images
+
+Currently the game renders all tile and avatar art as emoji directly in
+`js/board.js` and `js/players.js`, so no image files are required to run.
+
+Drop artwork in this folder (e.g. `tile-beach.png`, `avatar-turtle.png`) and
+update the `ICONS` map in `board.js` or the `AVATARS` list in `players.js` to
+point at `assets/images/...` instead of emoji if you'd like custom art.

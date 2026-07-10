@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trat Math Adventure — Leaderboard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/animation.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top-nav">
+    <div class="brand">🗺️ Trat Math Adventure</div>
+    <a href="index.html"><button class="btn-secondary">← Back home</button></a>
+  </div>
+
+  <div class="card">
+    <h2>🏆 Leaderboard</h2>
+    <p>Top scores saved on this device, best first.</p>
+    <div id="leaderboard-area"></div>
+    <div class="setup-actions">
+      <button id="clear-btn" class="btn-danger">Clear leaderboard</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/score.js"></script>
+<script>
+(function () {
+  const area = document.getElementById("leaderboard-area");
+
+  function render() {
+    const list = TMA.Score.getLeaderboard();
+    if (list.length === 0) {
+      area.innerHTML =
+        '<div class="empty-state"><span class="big-icon">🗺️</span>' +
+        'No adventures completed yet. Play a game to claim the first spot!</div>';
+      return;
+    }
+
+    let rows = "";
+    list.forEach((entry, i) => {
+      rows +=
+        "<tr>" +
+        '<td class="rank">' + (i + 1) + (entry.won ? " 🏆" : "") + "</td>" +
+        "<td>" + escapeHtml(entry.name) + "</td>" +
+        '<td class="score">' + entry.score + "</td>" +
+        "<td>" + (entry.correctAnswers || 0) + "</td>" +
+        "<td>" + escapeHtml(entry.difficulty || "-") + "</td>" +
+        "<td>" + escapeHtml(entry.date || "-") + "</td>" +
+        "</tr>";
+    });
+
+    area.innerHTML =
+      '<table class="leaderboard-table">' +
+      "<thead><tr><th>#</th><th>Name</th><th>Score</th><th>Correct</th><th>Difficulty</th><th>Date</th></tr></thead>" +
+      "<tbody>" + rows + "</tbody></table>";
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    if (confirm("Clear all saved scores on this device?")) {
+      TMA.Score.clearLeaderboard();
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
